@@ -3,7 +3,7 @@ import os
 import html
 from typing import Dict, List, Any
 
-from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove, InlineKeyboardButton, InlineKeyboardMarkup, BotCommand
 from telegram.ext import (
     Application,
     CommandHandler,
@@ -56,7 +56,7 @@ async def list_groups(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     
     if not groups:
         if update.effective_message:
-            await update.effective_message.reply_text("You haven't joined any groups yet.")
+            await update.effective_message.reply_text("You haven't joined any groups yet. To create one, use /newgroup <group_name>")
         return
 
     
@@ -388,9 +388,22 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> N
     if isinstance(update, Update) and update.effective_message:
         await update.effective_message.reply_text("An error occurred. Please try again later.")
 
+async def post_init(application: Application) -> None:
+    """Set up the bot's commands menu."""
+    await application.bot.delete_my_commands()
+    commands = [
+        BotCommand("start", "Welcome & Help"),
+        BotCommand("newgroup", "Create a new group"),
+        BotCommand("groups", "Manage your groups"),
+    ]
+    await application.bot.set_my_commands(commands)
+
+
 def get_application():
+
     token = os.environ.get("TOKEN")
-    application = Application.builder().token(token).build()
+    application = Application.builder().token(token).post_init(post_init).build()
+
     
     application.add_error_handler(error_handler)
 
